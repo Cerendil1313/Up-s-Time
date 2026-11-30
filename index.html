@@ -104,6 +104,8 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 .mark::before{top:6px;clip-path:polygon(15% 30%,85% 30%,50% 100%)}
 .mark::after{bottom:6px;clip-path:polygon(50% 0,100% 100%,0 100%)}
 .corner{display:flex;align-items:center;gap:8px}
+.ver{font-family:var(--font-ui,inherit);font-size:13px;font-weight:600;letter-spacing:.04em;opacity:.4;margin-left:8px;vertical-align:top}
+.hero h1 .ver{font-size:15px}
 .icon{width:40px;height:40px;border-radius:11px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;padding:0;color:var(--fg)}
 .icon .ic{width:21px;height:21px}
 .icon .slash{opacity:0;transition:opacity .2s}
@@ -375,10 +377,11 @@ td b{font-family:var(--font-display);font-size:17px}
 <body>
 <header class="top" id="top">
   <div class="top-in">
-    <div class="brand"><span class="mark" aria-hidden="true"></span><span>Up's Time</span></div>
+    <div class="brand"><span class="mark" aria-hidden="true"></span><span>Up's Time</span><small class="ver">bêta</small></div>
     <div class="corner">
-      <button class="icon" id="mic" type="button" aria-pressed="true" aria-label="Couper le son" data-ic="mic"></button>
       <button class="quit" id="quit" type="button" hidden>Quitter</button>
+      <button class="icon" id="mic" type="button" aria-pressed="true" aria-label="Couper le son" data-ic="mic"></button>
+      <button class="icon fs-btn" type="button" aria-label="Plein écran"><svg class="ic fs-o" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><svg class="ic fs-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
     </div>
     <div class="scores" id="scorebar" hidden></div>
   </div>
@@ -390,7 +393,7 @@ td b{font-family:var(--font-display);font-size:17px}
   <section id="s-setup" class="screen">
     <div class="hero">
       <div class="pills"><span>4 à 9 joueurs</span><span>2 à 4 équipes</span><span>3 manches</span></div>
-      <h1>Up's Time</h1>
+      <h1>Up's Time<small class="ver">bêta</small></h1>
       <div class="hero-art" id="hero-art"></div>
       <p class="lede">Faites deviner un maximum de cartes à votre équipe avant la fin du sablier. Les mêmes cartes reviennent à chaque manche : on les décrit, puis on n'a droit qu'à un mot, puis on les mime.</p>
     </div>
@@ -1130,62 +1133,70 @@ try{
 }catch(e){}
 })();
 </script>
-<!-- Plein écran : bouton en haut à droite, touche F5 sur PC -->
-<button id="fsBtn" type="button" aria-label="Plein écran" title="Plein écran (F5)">⛶</button>
+<!-- Boutons communs : plein écran (F11 sur PC) et son -->
 <style>
-#fsBtn{position:fixed;top:10px;right:10px;z-index:9999;
-  font-size:22px;line-height:1;padding:6px 10px;border:none;border-radius:8px;
-  background:rgba(0,0,0,.5);color:#fff;cursor:pointer}
-#fsBtn:hover{background:rgba(0,0,0,.7)}
+html.no-fs .fs-btn{display:none!important}
+html:not(.is-fs) .fs-btn .fs-x,html.is-fs .fs-btn .fs-o{display:none}
+html.snd-off .snd-btn .snd-o,html:not(.snd-off) .snd-btn .snd-x{display:none}
 </style>
 <script>
 (function () {
-  var btn = document.getElementById('fsBtn');
   var root = document.documentElement;
   var req = root.requestFullscreen || root.webkitRequestFullscreen;
-  // Bouton caché si le navigateur ne gère pas le plein écran (iPhone) ou si le jeu est lancé depuis l'écran d'accueil
-  if (!req || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches) {
-    btn.style.display = 'none';
-  }
+  // Plein écran indisponible (iPhone) ou jeu lancé depuis l'écran d'accueil : bouton caché
+  if (!req || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches) root.classList.add('no-fs');
+  function isFs() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
   function toggle() {
     if (!req) return;
-    if (document.fullscreenElement || document.webkitFullscreenElement) {
-      (document.exitFullscreen || document.webkitExitFullscreen).call(document);
-    } else {
-      var p = req.call(root);
-      if (p && p.catch) p.catch(function () {});
-    }
+    if (isFs()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else { var p = req.call(root); if (p && p.catch) p.catch(function () {}); }
   }
-  // Si un élément du jeu occupe déjà le coin, le bouton se place juste en dessous
-  function place() {
-    if (btn.style.display === 'none') return;
-    btn.style.top = '10px';
-    var r = btn.getBoundingClientRect(), vw = innerWidth, vh = innerHeight, low = 0;
-    [[r.left + 3, r.top + 3], [r.right - 3, r.top + 3], [r.left + 3, r.bottom - 3],
-     [r.right - 3, r.bottom - 3], [(r.left + r.right) / 2, (r.top + r.bottom) / 2]].forEach(function (pt) {
-      document.elementsFromPoint(pt[0], pt[1]).forEach(function (el) {
-        if (el === btn || el === document.body || el === document.documentElement || el.tagName === 'CANVAS') return;
-        var b = el.getBoundingClientRect(), cs = getComputedStyle(el);
-        if (b.width * b.height > vw * vh * 0.3 || b.height > vh / 4 || cs.visibility === 'hidden' || +cs.opacity === 0) return;
-        if (!el.textContent.trim() && !el.querySelector('svg,img') && el.tagName !== 'svg' && el.tagName !== 'IMG' && cs.backgroundColor === 'rgba(0, 0, 0, 0)') return;
-        if (b.bottom > low) low = b.bottom;
-      });
+  function sync() {
+    var on = isFs();
+    root.classList.toggle('is-fs', on);
+    document.querySelectorAll('.fs-btn').forEach(function (b) {
+      b.setAttribute('aria-label', on ? 'Quitter le plein écran' : 'Plein écran');
+      b.title = on ? 'Quitter le plein écran (F11)' : 'Plein écran (F11)';
     });
-    if (low && low < vh / 4) btn.style.top = Math.ceil(low) + 6 + 'px';
   }
-  addEventListener('load', place);
-  addEventListener('resize', place);
-  setInterval(place, 1500);
-  place();
-  btn.addEventListener('click', function (e) { e.stopPropagation(); toggle(); btn.blur(); });
-  // Sur PC : F5 bascule le plein écran (Ctrl+R recharge toujours la page)
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.fs-btn');
+    if (!b) return;
+    e.preventDefault(); e.stopPropagation(); toggle(); b.blur();
+  }, true);
+  document.addEventListener('fullscreenchange', sync);
+  document.addEventListener('webkitfullscreenchange', sync);
+  // Sur PC : F11 passe le jeu en plein écran (et en sort)
   window.addEventListener('keydown', function (e) {
-    if (e.key === 'F5' && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
-      e.preventDefault();
-      e.stopPropagation();
-      toggle();
+    if (e.key === 'F11' && req && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
+      e.preventDefault(); e.stopPropagation(); toggle();
     }
   }, true);
+  sync();
+
+  // Bouton son « simple » (jeux qui n'ont pas encore de sons) : réglage mémorisé dans le navigateur
+  var KEY = 'jeux-son';
+  function sndOn() { try { return localStorage.getItem(KEY) !== 'off'; } catch (e) { return true; } }
+  function sndSync() {
+    var btns = document.querySelectorAll('.snd-btn[data-kit]');
+    if (!btns.length) return;
+    var on = sndOn();
+    root.classList.toggle('snd-off', !on);
+    window.JEU_SON = on;
+    btns.forEach(function (b) {
+      b.setAttribute('aria-pressed', String(on));
+      b.setAttribute('aria-label', on ? 'Couper le son' : 'Activer le son');
+      b.title = on ? 'Son activé' : 'Son coupé';
+    });
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.snd-btn[data-kit]');
+    if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    try { localStorage.setItem(KEY, sndOn() ? 'off' : 'on'); } catch (err) {}
+    sndSync(); b.blur();
+  }, true);
+  sndSync();
 })();
 </script>
 </body>
