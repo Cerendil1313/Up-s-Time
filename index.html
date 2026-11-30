@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
-<title>Trois Manches</title>
+<title>Up's Time</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Chakra+Petch:wght@500;600;700&family=Figtree:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500&display=swap">
@@ -375,7 +375,7 @@ td b{font-family:var(--font-display);font-size:17px}
 <body>
 <header class="top" id="top">
   <div class="top-in">
-    <div class="brand"><span class="mark" aria-hidden="true"></span><span>Trois Manches</span></div>
+    <div class="brand"><span class="mark" aria-hidden="true"></span><span>Up's Time</span></div>
     <div class="corner">
       <button class="icon" id="mic" type="button" aria-pressed="true" aria-label="Couper le son" data-ic="mic"></button>
       <button class="quit" id="quit" type="button" hidden>Quitter</button>
@@ -390,7 +390,7 @@ td b{font-family:var(--font-display);font-size:17px}
   <section id="s-setup" class="screen">
     <div class="hero">
       <div class="pills"><span>4 à 9 joueurs</span><span>2 à 4 équipes</span><span>3 manches</span></div>
-      <h1>Trois Manches</h1>
+      <h1>Up's Time</h1>
       <div class="hero-art" id="hero-art"></div>
       <p class="lede">Faites deviner un maximum de cartes à votre équipe avant la fin du sablier. Les mêmes cartes reviennent à chaque manche : on les décrit, puis on n'a droit qu'à un mot, puis on les mime.</p>
     </div>
@@ -1128,6 +1128,64 @@ try{
   };
   if(window.claude?.hot?.ready)window.claude.hot.ready(boot);else boot(window.claude?.hot?.data??{});
 }catch(e){}
+})();
+</script>
+<!-- Plein écran : bouton en haut à droite, touche F5 sur PC -->
+<button id="fsBtn" type="button" aria-label="Plein écran" title="Plein écran (F5)">⛶</button>
+<style>
+#fsBtn{position:fixed;top:10px;right:10px;z-index:9999;
+  font-size:22px;line-height:1;padding:6px 10px;border:none;border-radius:8px;
+  background:rgba(0,0,0,.5);color:#fff;cursor:pointer}
+#fsBtn:hover{background:rgba(0,0,0,.7)}
+</style>
+<script>
+(function () {
+  var btn = document.getElementById('fsBtn');
+  var root = document.documentElement;
+  var req = root.requestFullscreen || root.webkitRequestFullscreen;
+  // Bouton caché si le navigateur ne gère pas le plein écran (iPhone) ou si le jeu est lancé depuis l'écran d'accueil
+  if (!req || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches) {
+    btn.style.display = 'none';
+  }
+  function toggle() {
+    if (!req) return;
+    if (document.fullscreenElement || document.webkitFullscreenElement) {
+      (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    } else {
+      var p = req.call(root);
+      if (p && p.catch) p.catch(function () {});
+    }
+  }
+  // Si un élément du jeu occupe déjà le coin, le bouton se place juste en dessous
+  function place() {
+    if (btn.style.display === 'none') return;
+    btn.style.top = '10px';
+    var r = btn.getBoundingClientRect(), vw = innerWidth, vh = innerHeight, low = 0;
+    [[r.left + 3, r.top + 3], [r.right - 3, r.top + 3], [r.left + 3, r.bottom - 3],
+     [r.right - 3, r.bottom - 3], [(r.left + r.right) / 2, (r.top + r.bottom) / 2]].forEach(function (pt) {
+      document.elementsFromPoint(pt[0], pt[1]).forEach(function (el) {
+        if (el === btn || el === document.body || el === document.documentElement || el.tagName === 'CANVAS') return;
+        var b = el.getBoundingClientRect(), cs = getComputedStyle(el);
+        if (b.width * b.height > vw * vh * 0.3 || b.height > vh / 4 || cs.visibility === 'hidden' || +cs.opacity === 0) return;
+        if (!el.textContent.trim() && !el.querySelector('svg,img') && el.tagName !== 'svg' && el.tagName !== 'IMG' && cs.backgroundColor === 'rgba(0, 0, 0, 0)') return;
+        if (b.bottom > low) low = b.bottom;
+      });
+    });
+    if (low && low < vh / 4) btn.style.top = Math.ceil(low) + 6 + 'px';
+  }
+  addEventListener('load', place);
+  addEventListener('resize', place);
+  setInterval(place, 1500);
+  place();
+  btn.addEventListener('click', function (e) { e.stopPropagation(); toggle(); btn.blur(); });
+  // Sur PC : F5 bascule le plein écran (Ctrl+R recharge toujours la page)
+  window.addEventListener('keydown', function (e) {
+    if (e.key === 'F5' && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+      e.preventDefault();
+      e.stopPropagation();
+      toggle();
+    }
+  }, true);
 })();
 </script>
 </body>
